@@ -1,0 +1,28 @@
+{
+    "name": "enfiladeguide/web-bot-auth",
+    "description": "Sign HTTP requests as a Web Bot Auth agent (RFC 9421, Ed25519) and publish the signed key directory. Needs only ext-sodium.",
+    "type": "library",
+    "keywords": ["web-bot-auth", "http-message-signatures", "rfc9421", "crawler", "bot", "ed25519", "jwks", "signature-agent"],
+    "homepage": "https://github.com/Enfiladeguide/web-bot-auth-php",
+    "license": "MIT",
+    "support": {
+        "issues": "https://github.com/Enfiladeguide/web-bot-auth-php/issues",
+        "source": "https://github.com/Enfiladeguide/web-bot-auth-php"
+    },
+    "require": {
+        "php": "^8.2",
+        "ext-sodium": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Enfiladeguide\\WebBotAuth\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "php tests/run.php"
+    },
+    "bin": ["bin/web-bot-auth-generate-key"],
+    "config": {
+        "sort-packages": true
+    }
+}

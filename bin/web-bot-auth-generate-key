@@ -1,0 +1,65 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * Creates an Ed25519 signing key for a Web Bot Auth agent.
+ *
+ *   web-bot-auth-generate-key <seed-file> [<host>]
+ *
+ * Writes the base64 seed to <seed-file> (mode 0600, refuses to overwrite) and prints
+ * the public JWK, the keyid, and, if <host> is given, the Signature-Agent value to use.
+ * The seed itself is never printed.
+ */
+
+declare(strict_types=1);
+
+use Enfiladeguide\WebBotAuth\Directory;
+use Enfiladeguide\WebBotAuth\KeyPair;
+use Enfiladeguide\WebBotAuth\Signer;
+
+require __DIR__ . '/../autoload.php';
+
+$usage = "Usage: web-bot-auth-generate-key <seed-file> [<host>]\n";
+if (in_array($argv[1] ?? '', ['-h', '--help'], true)) {
+    echo $usage;
+    exit(0);
+}
+if ($argc < 2 || $argc > 3) {
+    fwrite(STDERR, $usage);
+    exit(2);
+}
+
+$path = $argv[1];
+$agent = null;
+if ($argc === 3) {
+    try {
+        // The host as it appears in a Host header: a name, optionally with a port.
+        $agent = 'https://' . Signer::authorityOfHostHeader($argv[2]) . Directory::WELL_KNOWN_PATH;
+    } catch (InvalidArgumentException) {
+        fwrite(STDERR, "Not a host name: {$argv[2]}\n");
+        exit(2);
+    }
+}
+
+umask(0077);
+// 'x' fails if the file exists; a symbolic link is refused as well, wherever it points.
+$handle = is_link($path) ? false : @fopen($path, 'x');
+if ($handle === false) {
+    fwrite(STDERR, "Cannot create $path (does it already exist?)\n");
+    exit(1);
+}
+$key = KeyPair::generate();
+$line = base64_encode($key->seed()) . "\n";
+$written = chmod($path, 0600) && fwrite($handle, $line) === strlen($line);
+if (!fclose($handle) || !$written) {
+    @unlink($path);
+    fwrite(STDERR, "Could not write the seed to $path\n");
+    exit(1);
+}
+
+echo "Seed written to $path (mode 0600). Keep it out of the web root and out of git.\n";
+echo 'Public JWK: ' . json_encode($key->jwk(), JSON_UNESCAPED_SLASHES) . "\n";
+echo 'keyid:      ' . $key->thumbprint() . "\n";
+if ($agent !== null) {
+    echo 'Signature-Agent URL: ' . $agent . "\n";
+}
